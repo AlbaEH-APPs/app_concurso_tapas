@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import { db } from "../firebase";
-import { collection, addDoc, query, where, getDocs } from "firebase/firestore";
+import { db, auth } from "../firebase";
+import { claveNombre } from "../acceso";
+import { collection, doc, setDoc, query, where, getDocs } from "firebase/firestore";
 import { EDICION_ACTIVA } from "../ediciones.js";
 import { Aviso, IconoCheck } from "./Iconos";
 import "../styles/VotarTapa.css";
@@ -13,23 +14,11 @@ const VotarTapa = ({ tapaId }) => {
   const [aviso, setAviso] = useState(null); // { tipo, texto } mostrado en pantalla
 
   const [userName, setUserName] = useState(null);   // Persona seleccionada
-  const [deviceId, setDeviceId] = useState(null);   // ID único del dispositivo
 
   /* =====================================================
-     1. Obtener o crear ID único del dispositivo
+     1. (Antes: ID de dispositivo. Ya no hace falta: cada voto tiene un ID
+        fijo "tapa_nombre" y las reglas de Firestore impiden repetirlo.)
   ===================================================== */
-  useEffect(() => {
-    let storedDeviceId = localStorage.getItem("deviceId");
-
-    if (!storedDeviceId) {
-      storedDeviceId = `device_${Date.now()}_${Math.random()
-        .toString(36)
-        .substring(2, 9)}`;
-      localStorage.setItem("deviceId", storedDeviceId);
-    }
-
-    setDeviceId(storedDeviceId);
-  }, []);
 
   /* =====================================================
      2. Obtener la persona activa ("quién soy")
@@ -95,10 +84,13 @@ const VotarTapa = ({ tapaId }) => {
     setAviso(null);
 
     try {
-      await addDoc(collection(db, "votos"), {
+      // ID fijo por tapa y persona: si ya existe, Firestore rechaza el voto
+      const votante = claveNombre(userName);
+      await setDoc(doc(db, "votos", `${tapaId}_${votante}`), {
         tapaId,
         userName,
-        deviceId,
+        votante,
+        uid: auth.currentUser.uid,
         puntuacion,
         fecha: new Date().toISOString(),
         edicion: EDICION_ACTIVA,
@@ -108,7 +100,12 @@ const VotarTapa = ({ tapaId }) => {
       setAviso({ tipo: "exito", texto: `Gracias por tu voto, ${userName}` });
     } catch (error) {
       console.error("Error al votar:", error);
-      setAviso({ tipo: "error", texto: "Hubo un error al registrar tu voto. Inténtalo de nuevo." });
+      if (error?.code === "permission-denied") {
+        setYaVotado(true);
+        setAviso({ tipo: "error", texto: "Ya hay un voto de esta persona para esta tapa" });
+      } else {
+        setAviso({ tipo: "error", texto: "Hubo un error al registrar tu voto. Inténtalo de nuevo." });
+      }
     } finally {
       setVotando(false);
     }

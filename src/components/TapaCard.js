@@ -2,13 +2,11 @@ import { useState, useEffect } from "react";
 import { db } from "../firebase";
 import { collection, query, where, onSnapshot, doc, updateDoc } from "firebase/firestore";
 import VotarTapa from "./VotarTapa";
-import { IMGBB_API_KEY_original } from "../config.js";
+import { comprimirImagen } from "../utils/comprimirImagen";
 import { Aviso, IconoCamara, IconoPlato } from "./Iconos";
 import "../styles/TapaCard.css";
 
-const IMGBB_API_KEY = IMGBB_API_KEY_original;
-
-const TapaCard = ({ tapa, posicion, soloLectura = false }) => {
+const TapaCard = ({ tapa, posicion, soloLectura = false, esAdmin = false }) => {
   const [media, setMedia] = useState(0);
   const [numVotos, setNumVotos] = useState(0);
   const [file, setFile] = useState(null);
@@ -49,31 +47,8 @@ const TapaCard = ({ tapa, posicion, soloLectura = false }) => {
 
     setUploading(true);
     try {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-
-      const uploadPromise = new Promise((resolve, reject) => {
-        reader.onloadend = async () => {
-          const base64Data = reader.result.split(",")[1];
-          const formData = new FormData();
-          formData.append("key", IMGBB_API_KEY);
-          formData.append("image", base64Data);
-
-          try {
-            const response = await fetch("https://api.imgbb.com/1/upload", {
-              method: "POST",
-              body: formData,
-            });
-            const data = await response.json();
-            if (data.success) resolve(data.data.url);
-            else reject("Error subiendo la imagen");
-          } catch (err) {
-            reject(err);
-          }
-        };
-      });
-
-      const imageUrl = await uploadPromise;
+      // Foto comprimida y guardada en Firestore (sin ImgBB)
+      const imageUrl = await comprimirImagen(file);
       const tapaRef = doc(db, "tapas", tapa.id);
       await updateDoc(tapaRef, { fotoURL: imageUrl });
 
@@ -151,12 +126,14 @@ const TapaCard = ({ tapa, posicion, soloLectura = false }) => {
           </div>
         </div>
 
-        {!tapa.fotoURL && !soloLectura && (
+        {/* Subir foto si falta. Los administradores también pueden cambiarla
+            (por ejemplo, para recuperar fotos de ediciones pasadas). */}
+        {((!tapa.fotoURL && !soloLectura) || esAdmin) && (
           <div className="tapa-upload-section">
             {!preview ? (
               <label htmlFor={`fileInput-${tapa.id}`} className="upload-label">
                 <span className="upload-icon"><IconoCamara size={20} /></span>
-                <span>Subir foto de la tapa</span>
+                <span>{tapa.fotoURL ? "Cambiar foto (admin)" : "Subir foto de la tapa"}</span>
               </label>
             ) : (
               <>

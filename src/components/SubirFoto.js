@@ -1,12 +1,10 @@
 import { useState } from "react";
 import { db } from "../firebase";
 import { collection, addDoc, Timestamp } from "firebase/firestore";
-import { IMGBB_API_KEY_original } from "../config.js";
+import { comprimirImagen } from "../utils/comprimirImagen";
 import { EDICION_ACTIVA } from "../ediciones.js";
 import { Aviso, IconoCamara, IconoX } from "./Iconos";
 import "../styles/SubirFoto.css";
-
-const IMGBB_API_KEY = IMGBB_API_KEY_original;
 
 const SubirFoto = () => {
   const [nombre, setNombre] = useState("");
@@ -23,9 +21,9 @@ const SubirFoto = () => {
     setErrorFoto("");
 
     if (selectedFile) {
-      // Validar tamaño (max 5MB)
-      if (selectedFile.size > 5 * 1024 * 1024) {
-        setErrorFoto("La imagen es demasiado grande. Máximo 5MB.");
+      // Validar tamaño (max 20MB; luego se comprime automáticamente)
+      if (selectedFile.size > 20 * 1024 * 1024) {
+        setErrorFoto("La imagen es demasiado grande. Máximo 20MB.");
         return;
       }
 
@@ -64,36 +62,9 @@ const SubirFoto = () => {
       let fotoURL = "";
 
       if (file) {
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-
-        const uploadPromise = new Promise((resolve, reject) => {
-          reader.onloadend = async () => {
-            const base64Data = reader.result.split(",")[1];
-
-            const formData = new FormData();
-            formData.append("key", IMGBB_API_KEY);
-            formData.append("image", base64Data);
-
-            try {
-              const response = await fetch("https://api.imgbb.com/1/upload", {
-                method: "POST",
-                body: formData,
-              });
-              const data = await response.json();
-
-              if (data.success) {
-                resolve(data.data.url);
-              } else {
-                reject("Error subiendo la imagen a ImgBB");
-              }
-            } catch (err) {
-              reject(err);
-            }
-          };
-        });
-
-        fotoURL = await uploadPromise;
+        // La foto se comprime en el navegador y se guarda dentro del propio
+        // documento de Firestore (sin ImgBB): no caduca y no cuesta nada.
+        fotoURL = await comprimirImagen(file);
       }
 
       await addDoc(collection(db, "tapas"), {
@@ -188,7 +159,7 @@ const SubirFoto = () => {
                 {file ? "✓ Foto seleccionada" : "Sube tu foto"}
               </label>
               <span className="upload-hint">
-                Formatos: JPG, PNG, GIF (máx. 5MB)
+                Formatos: JPG o PNG (se reduce automáticamente)
               </span>
               <input
                 id="fileInput"

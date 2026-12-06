@@ -9,6 +9,8 @@ import RegistroAccesos from "./components/RegistroAccesos";
 import GestionarParticipantes from "./components/GestionarParticipantes";
 import ConfirmarAsistencia from "./components/ConfirmarAsistencia";
 import Archivo from "./components/Archivo";
+import CodigoFamiliar from "./components/CodigoFamiliar";
+import { obtenerMiembro } from "./acceso";
 import { EDICION_ACTIVA, EDICIONES, EDICIONES_ARCHIVADAS } from "./ediciones.js";
 import {
   IconoCorona,
@@ -27,6 +29,9 @@ function App() {
   const [seccion, setSeccion] = useState("inicio");
   const [usuario, setUsuario] = useState(null);
   const [cargando, setCargando] = useState(true);
+  // Dispositivo de la familia ({ uid, admin }) o null si aún no ha puesto el código
+  const [miembro, setMiembro] = useState(null);
+  const [pidiendoAdmin, setPidiendoAdmin] = useState(false);
   const [estadisticasAsistencia, setEstadisticasAsistencia] = useState({
     total: 0,
     usuarioConfirmado: false
@@ -34,12 +39,23 @@ function App() {
 
   // Verificar si hay una sesión guardada al cargar la app
   useEffect(() => {
-    const usuarioGuardado = localStorage.getItem("usuarioTapas");
-    if (usuarioGuardado) {
-      setUsuario(JSON.parse(usuarioGuardado));
-    }
-    setCargando(false);
+    obtenerMiembro().then((m) => {
+      setMiembro(m);
+      if (m) {
+        try {
+          const usuarioGuardado = localStorage.getItem("usuarioTapas");
+          if (usuarioGuardado) setUsuario(JSON.parse(usuarioGuardado));
+        } catch {
+          localStorage.removeItem("usuarioTapas");
+        }
+      }
+      setCargando(false);
+    });
   }, []);
+
+  // Los permisos de admin los da el código de admin (comprobado por las
+  // reglas de Firestore), no lo que diga el navegador.
+  const esAdmin = miembro?.admin === true;
 
   // Cargar estadísticas de asistencia cuando hay usuario
   useEffect(() => {
@@ -132,6 +148,30 @@ function App() {
     return (
       <div className="App">
         <div className="cargando" role="status">Cargando…</div>
+      </div>
+    );
+  }
+
+  // Dispositivo sin código familiar: no se puede ver nada todavía
+  if (!miembro) {
+    return (
+      <div className="App">
+        <CodigoFamiliar onAcceso={setMiembro} />
+      </div>
+    );
+  }
+
+  if (pidiendoAdmin) {
+    return (
+      <div className="App">
+        <CodigoFamiliar
+          soloAdmin
+          onAcceso={(m) => {
+            setMiembro(m);
+            setPidiendoAdmin(false);
+          }}
+          onCancelar={() => setPidiendoAdmin(false)}
+        />
       </div>
     );
   }
@@ -280,7 +320,7 @@ function App() {
                 </button>
               )}
               {/* Tarjetas solo visibles para admin */}
-              {usuario.esAdmin && (
+              {esAdmin && (
                 <>
                   <button className="tarjeta admin" onClick={() => cambiarSeccion("accesos")}>
                     <span className="tarjeta-etiqueta">Admin</span>
@@ -310,11 +350,11 @@ function App() {
 
             {seccion === "asistencia" && <ConfirmarAsistencia usuario={usuario} onActualizarEstadisticas={cargarEstadisticasAsistencia} />}
             {seccion === "inscripciones" && <SubirFoto usuario={usuario} />}
-            {seccion === "tapas" && <TapaList />}
+            {seccion === "tapas" && <TapaList esAdmin={esAdmin} />}
             {seccion === "ranking" && <Ranking />}
-            {seccion === "archivo" && <Archivo />}
-            {seccion === "accesos" && usuario.esAdmin && <RegistroAccesos />}
-            {seccion === "participantes" && usuario.esAdmin && <GestionarParticipantes />}
+            {seccion === "archivo" && <Archivo esAdmin={esAdmin} />}
+            {seccion === "accesos" && esAdmin && <RegistroAccesos />}
+            {seccion === "participantes" && esAdmin && <GestionarParticipantes />}
           </div>
         )}
       </main>
@@ -322,6 +362,11 @@ function App() {
       <footer className="footer">
         <p>© {EDICION_ACTIVA} Aplicación para el concurso de tapas</p>
         <p>Desarrollado por Alba Erdociain Herrero</p>
+        {!esAdmin && (
+          <button className="footer-admin" onClick={() => setPidiendoAdmin(true)}>
+            Acceso de administrador
+          </button>
+        )}
       </footer>
     </div>
   );

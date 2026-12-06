@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { collection, addDoc, serverTimestamp, doc, getDoc } from "firebase/firestore";
-import { db } from "../firebase";
+import { db, auth } from "../firebase";
 import { EDICION_ACTIVA, EDICIONES } from "../ediciones.js";
 import { IconoCorona, IconoAlerta } from "./Iconos";
 import "../styles/Login.css";
@@ -14,10 +14,7 @@ function Login({ onLogin }) {
 
   // Lista por defecto (solo se usa si no hay nada en Firebase)
   const PARTICIPANTES_DEFAULT = [
-    { nombre: "Alba Erdociain", esAdmin: true },
-    { nombre: "Participante 1", esAdmin: false },
-    { nombre: "Participante 2", esAdmin: false },
-    { nombre: "Participante 3", esAdmin: false },
+    { nombre: "Alba Erdociain" },
   ];
 
   useEffect(() => {
@@ -56,24 +53,20 @@ function Login({ onLogin }) {
     setError("");
 
     try {
-      // Buscar el participante seleccionado
-      const participante = participantes.find(p => p.nombre === usuarioSeleccionado);
-      
-      // Registrar el acceso en Firebase
+      // Registrar el acceso (solo nombre y fecha; ya no se guarda el navegador)
       const accesoRef = await addDoc(collection(db, "accesos"), {
         nombre: usuarioSeleccionado,
-        esAdmin: participante.esAdmin,
         fechaAcceso: serverTimestamp(),
-        navegador: navigator.userAgent,
         timestamp: Date.now(),
-        edicion: EDICION_ACTIVA
+        edicion: EDICION_ACTIVA,
+        uid: auth.currentUser.uid,
       });
 
-      // Crear objeto de usuario
+      // Crear objeto de usuario (los permisos de admin NO se guardan aquí:
+      // los da el código de administrador)
       const usuario = {
         id: accesoRef.id,
         nombre: usuarioSeleccionado,
-        esAdmin: participante.esAdmin,
         fechaLogin: new Date().toISOString()
       };
 
@@ -131,8 +124,6 @@ function Login({ onLogin }) {
               {participantes.map((participante, index) => (
                 <option key={index} value={participante.nombre}>
                   {participante.nombre}
-                  {/* {participante.esAdmin && " 👑"} */}
-                  {participante.esAdmin}
                 </option>
               ))}
             </select>

@@ -4,7 +4,7 @@ Aplicación web (React) para gestionar el concurso familiar de tapas de Reyes: i
 
 - Repo: `app_concurso_tapas`
 - Publicada en: GitHub Pages (`https://albaeh-apps.github.io/app_concurso_tapas`)
-- Backend: Firebase (Firestore) + ImgBB (hosting de imágenes)
+- Backend: Firebase (Firestore + Auth anónimo). Las fotos se guardan en Firestore.
 
 ---
 
@@ -14,11 +14,11 @@ Aplicación web (React) para gestionar el concurso familiar de tapas de Reyes: i
 |---|---|
 | Frontend | React 19 (Create React App / `react-scripts`) |
 | Base de datos | Firestore (proyecto Firebase `concurso-tapas-familiar`) |
-| Imágenes | [ImgBB](https://imgbb.com) API (subida directa desde el navegador, sin backend propio) |
+| Imágenes | Comprimidas en el navegador y guardadas dentro del documento de la tapa en Firestore (campo `fotoURL`, data URL JPEG ≤ 600 KB). Antes se usaba ImgBB, que dejó de servir las fotos de 2026. |
 | Hosting | GitHub Pages, vía GitHub Actions (deploy automático al hacer push a `master`, ver sección 8) |
-| Sesión | No hay autenticación real (sin Firebase Auth). El "login" es elegir un nombre de una lista y se guarda en `localStorage` |
+| Sesión | Firebase Auth anónimo + código familiar (ver sección 10). Después se elige el nombre de una lista, que se guarda en `localStorage` |
 
-No hay backend propio: todo el código corre en el navegador y habla directamente con Firestore e ImgBB. Las claves en `src/config.js` son públicas (claves de cliente), no credenciales secretas.
+No hay backend propio: todo el código corre en el navegador y habla directamente con Firestore. Las claves en `src/config.js` son públicas (claves de cliente), no credenciales secretas.
 
 ---
 
@@ -28,7 +28,7 @@ No hay backend propio: todo el código corre en el navegador y habla directament
 src/
   App.js                  Layout principal, navegación por "secciones", cabecera/pie
   ediciones.js             ⭐ Config central de años del concurso (ver sección 4)
-  config.js                Claves de Firebase e ImgBB
+  config.js                Claves de Firebase
   firebase.js               Inicialización de Firebase (Firestore + Storage)
   components/
     Login.js                Selección de usuario / "login"
@@ -71,8 +71,8 @@ Esta es la pieza clave para el mantenimiento año a año. Todo el resto de la ap
 export const EDICION_ACTIVA = "2027";
 
 export const EDICIONES = {
-  "2026": { titulo, fechaEvento, horaEvento, lugarEvento, plazoConfirmacion, aforoEsperado, archivada: true },
-  "2027": { titulo, fechaEvento, horaEvento, lugarEvento, plazoConfirmacion, aforoEsperado, archivada: false },
+  "2026": { titulo, fechaEvento, horaEvento, plazoConfirmacion, aforoEsperado, archivada: true },
+  "2027": { titulo, fechaEvento, horaEvento, plazoConfirmacion, aforoEsperado, archivada: false },
 };
 
 export const EDICIONES_ARCHIVADAS = Object.keys(EDICIONES).filter(k => EDICIONES[k].archivada);
@@ -121,7 +121,7 @@ Al cambiar `EDICION_ACTIVA` a `"2028"`: las pantallas normales (inicio → Tapas
 
 **`ConfirmarAsistencia.js`** — Permite confirmar o cancelar la asistencia al evento de la edición activa. Un documento por persona y edición (ID `edicion_nombre`, así no choca con confirmaciones de otros años). Muestra lista de confirmados, barra de progreso frente al `aforoEsperado`, y detalles del evento (fecha/hora/lugar) sacados de `ediciones.js`.
 
-**`SubirFoto.js`** — Formulario de inscripción de una tapa: nombre, descripción, foto opcional. La foto se sube a ImgBB (base64 vía `FileReader` → `fetch` a `api.imgbb.com`) y se guarda la URL resultante en el documento de Firestore. Límite 5MB, solo imágenes.
+**`SubirFoto.js`** — Formulario de inscripción de una tapa: nombre, descripción, foto opcional. La foto se comprime en el navegador (`src/utils/comprimirImagen.js`) y se guarda como data URL en el campo `fotoURL` del documento. Límite 5MB, solo imágenes.
 
 **`TapaList.js` / `TapaCard.js`** — Lista todas las tapas de una edición, ordenadas por media de votos (descendente). Cada `TapaCard` calcula su propia media en tiempo real (`onSnapshot` sobre `votos`), muestra medalla si está en el top 3, permite subir foto si la tapa no tiene una todavía (salvo en modo `soloLectura`), e incluye el widget de voto (`VotarTapa`) salvo en modo solo lectura.
 
@@ -154,7 +154,6 @@ export const EDICIONES = {
     titulo: "Concurso de Tapas Reyes 2027",
     fechaEvento: "5 de Enero de 2027 (Noche de Reyes)",
     horaEvento: "A partir de las 18",
-    lugarEvento: "[dirección eliminada]",
     plazoConfirmacion: "02/01/2027",
     aforoEsperado: 20,
     archivada: true,                     // ← antes false
@@ -163,7 +162,6 @@ export const EDICIONES = {
     titulo: "Concurso de Tapas Reyes 2028",
     fechaEvento: "5 de Enero de 2028 (Noche de Reyes)",
     horaEvento: "A partir de las 18",     // ajustar si cambia
-    lugarEvento: "[dirección eliminada]", // ajustar si cambia
     plazoConfirmacion: "02/01/2028",       // ajustar si cambia
     aforoEsperado: 20,                     // ajustar si cambia
     archivada: false,
@@ -186,7 +184,7 @@ Con esto, automáticamente:
 ### Cosas que **no** haría falta cambiar
 
 - No hay que crear colecciones nuevas en Firestore ni limpiar las existentes: el campo `edicion` en cada documento ya separa los años dentro de las mismas colecciones (`tapas`, `votos`, `asistencias`, `accesos`).
-- No hay que tocar credenciales de Firebase/ImgBB (`config.js`, `firebase.js`) salvo que cambien los proyectos/servicios usados.
+- No hay que tocar credenciales de Firebase (`config.js`, `firebase.js`) salvo que cambien los proyectos/servicios usados.
 
 ---
 
@@ -316,7 +314,33 @@ Nota: las claves de cliente de Firebase no son secretas en sentido estricto (via
 
 ## 9. Notas / comportamientos a tener en cuenta
 
-- **Sin autenticación real**: el "login" es solo elegir un nombre de una lista; cualquiera puede entrar como cualquier participante si conoce/ve la lista. Es aceptable para un uso familiar de confianza, pero no es seguridad real.
+- **Acceso**: hace falta el código familiar una vez por dispositivo (sección 10). Dentro, el nombre se elige de la lista sin contraseña: es un uso familiar de confianza.
 - **`RegistroAccesos.js` no filtra por edición**: aunque cada acceso se guarda con su `edicion`, la pantalla de admin siempre muestra el histórico completo de todos los años mezclado.
 - **Un solo dispositivo/foto por tapa**: `TapaCard` solo deja subir foto si la tapa no tiene ya una (`!tapa.fotoURL`); no hay forma de reemplazar una foto ya subida desde la UI normal (sí se podría sobrescribir el documento a mano en Firestore).
 - **Votos**: la restricción de "un voto por persona y tapa" se basa en el nombre (`userName`), no en el dispositivo — si dos personas comparten el mismo dispositivo pero inician sesión con nombres distintos, ambas pueden votar.
+
+---
+
+## 10. Seguridad: código familiar y reglas de Firestore
+
+Desde diciembre de 2026 la base de datos ya no está abierta a cualquiera.
+
+- **`src/acceso.js`**: cada dispositivo inicia una sesión anónima de Firebase y escribe una vez el código familiar. Se crea `miembros/{uid}`. Con el código de administrador además se marca `admin: true`.
+- **`firestore.rules`**: solo los dispositivos con `miembros/{uid}` pueden leer o escribir. Los códigos se comparan con `privado/codigos`, que la web no puede leer.
+- **Votos**: ID fijo `tapaId_nombre`; solo se crean, nunca se cambian. Un voto por persona y tapa garantizado por el servidor.
+- **Admin**: lo da el código de administrador (pie de página > "Acceso de administrador"), no la lista de participantes.
+- **Dirección del evento**: ya no está en `ediciones.js` (que es público). Está en `configuracion/evento`, campo `lugares` (mapa año → dirección).
+
+### Puesta en marcha (una sola vez, en la consola de Firebase)
+
+1. **Authentication > Método de acceso > Anónimo > Habilitar.**
+2. **Firestore > Datos**: crear la colección `privado`, documento `codigos`, con dos campos de tipo texto: `familia` (el código que se reparte a la familia) y `admin` (solo para ti).
+3. Crear el documento `configuracion/evento` con un campo `lugares` de tipo *map*, y dentro un campo `2027` (texto) con la dirección.
+4. Publicar el código (`git push` a `master`) y comprobar que la web carga.
+5. **Firestore > Reglas**: pegar el contenido de `firestore.rules` y publicar.
+
+Para cambiar el código familiar basta con editar `privado/codigos`. Los dispositivos ya dentro siguen dentro; los nuevos necesitan el código nuevo.
+
+### Nueva edición
+
+Además de lo indicado en la sección 6, añadir la dirección del nuevo año en `configuracion/evento` > `lugares`.

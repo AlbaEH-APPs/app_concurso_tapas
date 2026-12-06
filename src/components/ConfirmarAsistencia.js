@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { collection, doc, setDoc, getDocs, deleteDoc, serverTimestamp, query, where } from "firebase/firestore";
+import { collection, doc, setDoc, getDoc, getDocs, deleteDoc, serverTimestamp, query, where } from "firebase/firestore";
 import { db } from "../firebase";
 import { EDICION_ACTIVA, EDICIONES } from "../ediciones.js";
 import { Aviso, limpiarMensaje, tipoMensaje, IconoCalendario, IconoCheck, IconoReloj, IconoUbicacion } from "./Iconos";
@@ -13,10 +13,22 @@ function ConfirmarAsistencia({ usuario, onActualizarEstadisticas }) {
   const [cargando, setCargando] = useState(true);
   const [procesando, setProcesando] = useState(false);
   const [mensaje, setMensaje] = useState("");
+  const [lugar, setLugar] = useState("");
 
   useEffect(() => {
     cargarAsistencias();
+    cargarLugar();
   }, []);
+
+  // La dirección no va en el código público: se lee de Firestore
+  const cargarLugar = async () => {
+    try {
+      const snap = await getDoc(doc(db, "configuracion", "evento"));
+      setLugar(snap.exists() ? snap.data().lugares?.[EDICION_ACTIVA] || "" : "");
+    } catch (error) {
+      console.error("Error al cargar el lugar:", error);
+    }
+  };
 
   const cargarAsistencias = async () => {
     try {
@@ -248,7 +260,7 @@ function ConfirmarAsistencia({ usuario, onActualizarEstadisticas }) {
         <div className="detalles">
           <p><IconoCalendario size={18} /><strong>Fecha:</strong> {edicion.fechaEvento}</p>
           <p><IconoReloj size={18} /><strong>Hora:</strong> {edicion.horaEvento}</p>
-          <p><IconoUbicacion size={18} /><strong>Lugar:</strong> {edicion.lugarEvento}</p>
+          <p><IconoUbicacion size={18} /><strong>Lugar:</strong> {lugar || "Pendiente de confirmar"}</p>
         </div>
         <p className="nota-info">
           La confirmación de asistencia es importante para organizar mejor el evento

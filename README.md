@@ -17,7 +17,7 @@ Aplicación web para gestionar el concurso familiar de tapas de Reyes: inscripci
 
 - **Frontend:** React 19 (Create React App)
 - **Datos:** Firebase / Firestore
-- **Imágenes:** ImgBB
+- **Imágenes:** guardadas en Firestore (comprimidas en el navegador)
 - **Despliegue:** GitHub Pages, automático vía GitHub Actions en cada push a `master`
 
 ## Documentación técnica
@@ -33,7 +33,7 @@ npm install
 npm start        # http://localhost:3000
 ```
 
-Requiere un archivo `.env.local` con las claves de Firebase e ImgBB (ver [`DOCUMENTACION.md`](DOCUMENTACION.md) sección 1 y 8.6).
+Requiere un archivo `.env.local` con las claves de Firebase (ver [`DOCUMENTACION.md`](DOCUMENTACION.md) sección 1 y 8.6).
 
 ```bash
 npm run build     # build de producción en /build

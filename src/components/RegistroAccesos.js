@@ -121,13 +121,12 @@ function RegistroAccesos() {
             <tr>
               <th>Nombre</th>
               <th>Fecha y hora</th>
-              <th>Navegador</th>
             </tr>
           </thead>
           <tbody>
             {accesosFiltrados.length === 0 ? (
               <tr>
-                <td colSpan="3" className="sin-datos">
+                <td colSpan="2" className="sin-datos">
                   {filtro ? "No se encontraron resultados" : "No hay accesos registrados"}
                 </td>
               </tr>
@@ -138,14 +137,6 @@ function RegistroAccesos() {
                     <strong>{acceso.nombre}</strong>
                   </td>
                   <td>{formatearFecha(acceso.timestamp || acceso.fechaAcceso)}</td>
-                  <td className="navegador-celda">
-                    {acceso.navegador ? (
-                      acceso.navegador.includes("Mobile") ? "Móvil" :
-                      acceso.navegador.includes("Chrome") ? "Chrome" :
-                      acceso.navegador.includes("Firefox") ? "Firefox" :
-                      acceso.navegador.includes("Safari") ? "Safari" : "Ordenador"
-                    ) : "Desconocido"}
-                  </td>
                 </tr>
               ))
             )}

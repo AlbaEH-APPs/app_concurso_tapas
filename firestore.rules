@@ -1,0 +1,109 @@
+rules_version = '2';
+
+// Reglas de seguridad de Firestore para el Concurso de Tapas.
+//
+// Idea general: nadie puede leer ni escribir nada salvo los dispositivos
+// "de la familia", que son los que han escrito el código familiar una vez
+// (ver src/acceso.js). Los códigos están en privado/codigos, un documento
+// que la web NO puede leer: solo lo consultan estas reglas.
+//
+// Cómo publicarlas: Firebase Console > Firestore Database > Reglas >
+// pegar este archivo entero > Publicar.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function codigos() {
+      return get(/databases/$(database)/documents/privado/codigos).data;
+    }
+    function conSesion() {
+      return request.auth != null;
+    }
+    function miembro() {
+      return conSesion()
+        && exists(/databases/$(database)/documents/miembros/$(request.auth.uid));
+    }
+    function admin() {
+      return miembro()
+        && get(/databases/$(database)/documents/miembros/$(request.auth.uid)).data.admin == true;
+    }
+    function texto(v, max) {
+      return v is string && v.size() <= max;
+    }
+    function nuevo() {
+      return request.resource.data;
+    }
+
+    // Códigos secretos: solo se editan a mano desde la consola de Firebase
+    match /privado/{doc} {
+      allow read, write: if false;
+    }
+
+    // Un documento por dispositivo de la familia
+    match /miembros/{uid} {
+      allow read: if conSesion() && request.auth.uid == uid;
+      allow create, update: if conSesion() && request.auth.uid == uid
+        && nuevo().codigo == codigos().familia
+        && (nuevo().admin == false || nuevo().codigoAdmin == codigos().admin);
+      allow delete: if false;
+    }
+
+    // Lista de participantes y datos del evento (dirección)
+    match /configuracion/{doc} {
+      allow read: if miembro();
+      allow write: if admin();
+    }
+
+    // Registro de accesos: lo escribe cada uno, solo lo lee el admin
+    match /accesos/{id} {
+      allow read, delete: if admin();
+      allow create: if miembro()
+        && nuevo().keys().hasOnly(["nombre", "fechaAcceso", "timestamp", "edicion", "uid"])
+        && texto(nuevo().nombre, 100)
+        && nuevo().uid == request.auth.uid;
+      allow update: if false;
+    }
+
+    // Tapas: cualquiera de la familia inscribe; la foto solo se puede poner
+    // si no había; cambiar o borrar tapas es cosa del admin
+    match /tapas/{id} {
+      allow read: if miembro();
+      allow create: if miembro()
+        && nuevo().keys().hasOnly(["nombre", "descripcion", "fotoURL", "createdAt", "edicion"])
+        && texto(nuevo().nombre, 100) && nuevo().nombre.size() > 0
+        && texto(nuevo().descripcion, 500)
+        && texto(nuevo().fotoURL, 900000)
+        && texto(nuevo().edicion, 10);
+      allow update: if admin()
+        || (miembro()
+            && resource.data.fotoURL == ""
+            && nuevo().diff(resource.data).affectedKeys().hasOnly(["fotoURL"])
+            && texto(nuevo().fotoURL, 900000));
+      allow delete: if admin();
+    }
+
+    // Votos: ID fijo "tapa_persona", solo se crean (nunca se cambian), así
+    // no se puede votar dos veces la misma tapa con el mismo nombre
+    match /votos/{id} {
+      allow read: if miembro();
+      allow create: if miembro()
+        && id == nuevo().tapaId + "_" + nuevo().votante
+        && nuevo().puntuacion is int
+        && nuevo().puntuacion >= 1 && nuevo().puntuacion <= 5
+        && texto(nuevo().userName, 100)
+        && nuevo().uid == request.auth.uid
+        && exists(/databases/$(database)/documents/tapas/$(nuevo().tapaId));
+      allow update: if false;
+      allow delete: if admin();
+    }
+
+    // Asistencias: ID "año_nombre"
+    match /asistencias/{id} {
+      allow read: if miembro();
+      allow create, update: if miembro()
+        && id == nuevo().edicion + "_" + nuevo().nombre
+        && texto(nuevo().nombre, 100);
+      allow delete: if miembro();
+    }
+  }
+}

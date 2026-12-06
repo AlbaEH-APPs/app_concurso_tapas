@@ -7,7 +7,6 @@ import "../styles/GestionarParticipantes.css";
 function GestionarParticipantes() {
   const [participantes, setParticipantes] = useState([]);
   const [nuevoNombre, setNuevoNombre] = useState("");
-  const [esAdmin, setEsAdmin] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState("");
@@ -34,7 +33,7 @@ function GestionarParticipantes() {
   const guardarParticipantes = async (listaActualizada) => {
     try {
       const docRef = doc(db, "configuracion", "participantes");
-      await setDoc(docRef, { lista: listaActualizada });
+      await setDoc(docRef, { lista: listaActualizada.map(({ nombre }) => ({ nombre })) });
       return true;
     } catch (error) {
       console.error("Error al guardar:", error);
@@ -59,7 +58,6 @@ function GestionarParticipantes() {
     setGuardando(true);
     const nuevoParticipante = {
       nombre: nuevoNombre.trim(),
-      esAdmin: esAdmin
     };
 
     const nuevaLista = [...participantes, nuevoParticipante];
@@ -67,7 +65,6 @@ function GestionarParticipantes() {
     if (await guardarParticipantes(nuevaLista)) {
       setParticipantes(nuevaLista);
       setNuevoNombre("");
-      setEsAdmin(false);
       setMensaje("✅ Participante añadido correctamente");
     } else {
       setMensaje("❌ Error al guardar");
@@ -90,22 +87,6 @@ function GestionarParticipantes() {
       setMensaje("✅ Participante eliminado");
     } else {
       setMensaje("❌ Error al eliminar");
-    }
-    
-    setGuardando(false);
-    setTimeout(() => setMensaje(""), 3000);
-  };
-
-  const cambiarAdmin = async (index) => {
-    setGuardando(true);
-    const nuevaLista = [...participantes];
-    nuevaLista[index].esAdmin = !nuevaLista[index].esAdmin;
-    
-    if (await guardarParticipantes(nuevaLista)) {
-      setParticipantes(nuevaLista);
-      setMensaje("✅ Permisos actualizados");
-    } else {
-      setMensaje("❌ Error al actualizar");
     }
     
     setGuardando(false);
@@ -150,15 +131,6 @@ function GestionarParticipantes() {
             onKeyPress={(e) => e.key === "Enter" && agregarParticipante()}
             disabled={guardando}
           />
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={esAdmin}
-              onChange={(e) => setEsAdmin(e.target.checked)}
-              disabled={guardando}
-            />
-            <span>Es administrador</span>
-          </label>
           <button 
             onClick={agregarParticipante}
             disabled={guardando}
@@ -184,20 +156,8 @@ function GestionarParticipantes() {
                   <span className="participante-nombre">
                     {participante.nombre}
                   </span>
-                  {participante.esAdmin && (
-                    <span className="badge-admin">Admin</span>
-
-                  )}
                 </div>
                 <div className="participante-acciones">
-                  <button
-                    onClick={() => cambiarAdmin(index)}
-                    disabled={guardando}
-                    className="btn-admin"
-                    title={participante.esAdmin ? "Quitar admin" : "Hacer admin"}
-                  >
-                    {participante.esAdmin ? "Quitar admin" : "Hacer admin"}
-                  </button>
                   <button
                     onClick={() => eliminarParticipante(index)}
                     disabled={guardando}
@@ -218,7 +178,7 @@ function GestionarParticipantes() {
         <h4>Información importante</h4>
         <ul>
           <li>Los participantes verán esta lista al iniciar sesión</li>
-          <li>Los administradores pueden ver el registro de accesos</li>
+          <li>Para ser administrador hay que escribir el código de administrador en "Acceso de administrador" (pie de página)</li>
           <li>Los cambios se guardan automáticamente en Firebase</li>
         </ul>
       </div>

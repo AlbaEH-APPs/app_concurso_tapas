@@ -4,7 +4,7 @@ import TapaList from "./TapaList";
 import Ranking from "./Ranking";
 import "../styles/Archivo.css";
 
-function Archivo() {
+function Archivo({ esAdmin = false }) {
   const [edicionSeleccionada, setEdicionSeleccionada] = useState(
     EDICIONES_ARCHIVADAS[0] || null
   );
@@ -57,7 +57,7 @@ function Archivo() {
       </div>
 
       {vista === "tapas" && (
-        <TapaList edicion={edicionSeleccionada} soloLectura />
+        <TapaList edicion={edicionSeleccionada} soloLectura esAdmin={esAdmin} />
       )}
       {vista === "ranking" && <Ranking edicion={edicionSeleccionada} />}
     </div>

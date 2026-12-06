@@ -166,3 +166,39 @@
     font-size: 24px;
   }
 }
+
+/* Campo del código familiar: mismo aspecto que el selector de nombre */
+.input-codigo {
+  width: 100%;
+  padding: 13px 14px;
+  font-size: 15px;
+  color: var(--ink);
+  background: var(--field-bg);
+  border: 1.5px solid var(--field-line);
+  border-radius: var(--r-sm);
+  transition: border-color var(--t), box-shadow var(--t);
+}
+
+.input-codigo:focus {
+  outline: none;
+  border-color: var(--field-focus);
+  box-shadow: 0 0 0 4px rgba(201, 169, 98, 0.25);
+}
+
+.input-codigo:disabled {
+  opacity: 0.6;
+}
+
+.enlace-discreto {
+  padding: 4px 0;
+  margin-bottom: 6px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}

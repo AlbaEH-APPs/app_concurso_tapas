@@ -734,6 +734,21 @@ p {
   margin: 0;
 }
 
+.footer-admin {
+  padding: 0;
+  font: inherit;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.footer-admin:hover {
+  color: var(--gold-2);
+}
+
 /* ==========================================================
    RESPONSIVE
    ========================================================== */

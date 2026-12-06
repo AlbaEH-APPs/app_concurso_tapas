@@ -6,7 +6,7 @@ import { EDICION_ACTIVA } from "../ediciones.js";
 import { IconoPlato, IconoTrofeo } from "./Iconos";
 import "../styles/TapaList.css";
 
-const TapaList = ({ edicion = EDICION_ACTIVA, soloLectura = false }) => {
+const TapaList = ({ edicion = EDICION_ACTIVA, soloLectura = false, esAdmin = false }) => {
   const [tapas, setTapas] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -130,6 +130,7 @@ const TapaList = ({ edicion = EDICION_ACTIVA, soloLectura = false }) => {
             tapa={tapa}
             posicion={index + 1}
             soloLectura={soloLectura}
+            esAdmin={esAdmin}
           />
         ))}
       </div>
