@@ -1,0 +1,467 @@
+/* ====================== ESTADÍSTICAS (admin) ====================== */
+.estadisticas-panel {
+  width: 100%;
+  max-width: 980px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.est-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.est-cabecera h2 {
+  margin: 0;
+}
+
+.est-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.est-filtros select {
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 14.5px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+
+.est-filtros select:focus-visible {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 4px var(--gold-soft);
+}
+
+.est-error {
+  padding: 12px 14px;
+  color: var(--danger-ink);
+  background: var(--danger-paper);
+  border: 1px solid var(--danger-paper-line);
+  border-radius: var(--r-sm);
+}
+
+/* ---------- Cifras principales ---------- */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.kpi-valor {
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1.05;
+  color: var(--gold-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-valor small {
+  font-family: inherit;
+  font-size: 18px;
+  color: var(--muted);
+}
+
+.kpi-label {
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.kpi-sk {
+  height: 96px;
+  border-radius: var(--r-lg);
+}
+
+.grafica-sk {
+  height: 240px;
+  margin-top: 6px;
+  border-radius: var(--r-lg);
+}
+
+/* ---------- Bloques ---------- */
+.est-bloque {
+  padding: 18px 20px 16px;
+  margin-bottom: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.est-bloque h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.est-sub {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.est-vacio,
+.est-nota {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.est-vacio {
+  padding: 22px 20px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-lg);
+}
+
+.est-nota {
+  margin-top: 6px;
+}
+
+/* ---------- Gráfica de barras verticales ---------- */
+.grafica {
+  margin: 8px 0 0;
+}
+
+.grafica-cuerpo {
+  display: flex;
+  gap: 8px;
+  height: 170px;
+}
+
+.grafica-eje-y {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 18px;
+  font-size: 11.5px;
+  line-height: 1;
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.grafica-area {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+}
+
+.grafica-rejilla {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.grafica-rejilla span {
+  border-top: 1px solid var(--line);
+}
+
+.barra-col {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.barra-col:focus-visible {
+  outline: 2px solid var(--gold-2);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+
+.barra {
+  display: block;
+  width: 100%;
+  max-width: 22px;
+  min-height: 0;
+  background: var(--gold);
+  border-radius: 4px 4px 0 0;
+  transition: background var(--t-fast, 0.15s);
+}
+
+.barra-col.destacada .barra {
+  background: var(--gold-2);
+}
+
+.barra-col.activa .barra,
+.barra-col:hover .barra {
+  filter: brightness(1.18);
+  box-shadow: 0 0 0 2px var(--cream);
+}
+
+.tooltip {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  z-index: 2;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 7px 10px;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--cream);
+  border-radius: var(--r-xs);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+.barra-col:nth-child(-n + 6) .tooltip {
+  left: 0;
+  transform: translateY(-100%);
+}
+
+.tooltip.izq {
+  left: auto;
+  right: 0;
+  transform: translateY(-100%);
+}
+
+.tooltip strong {
+  font-size: 15px;
+}
+
+.tooltip small {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.grafica-eje-x {
+  display: flex;
+  gap: 2px;
+  margin: 6px 0 0 26px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.grafica-eje-x span {
+  flex: 1;
+  min-width: 0;
+  overflow: visible;
+  white-space: nowrap;
+}
+
+.grafica-eje-x.eje-categorias span {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.grafica-eje-x .eje-hoy {
+  display: flex;
+  justify-content: flex-end;
+  font-weight: 600;
+  color: var(--gold-2);
+}
+
+/* ---------- Ranking de visitas por persona ---------- */
+.ranking-barras {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ranking-barras li {
+  display: grid;
+  grid-template-columns: minmax(90px, 180px) 1fr 36px;
+  grid-template-areas:
+    "nombre pista valor"
+    ". ultima ultima";
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 2px;
+}
+
+.rb-nombre {
+  grid-area: nombre;
+  overflow: hidden;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rb-pista {
+  grid-area: pista;
+  height: 12px;
+}
+
+.rb-barra {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  background: var(--gold);
+  border-radius: 0 4px 4px 0;
+}
+
+.rb-valor {
+  grid-area: valor;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.rb-ultima {
+  grid-area: ultima;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- Tiempo en la app ---------- */
+.kpis-tiempo {
+  grid-template-columns: repeat(3, 1fr);
+  margin: 4px 0 18px;
+}
+
+.kpis-tiempo .kpi {
+  background: var(--surface-2);
+}
+
+.kpis-tiempo .kpi-valor {
+  font-size: 26px;
+}
+
+.est-subtitulo {
+  margin: 18px 0 2px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.ranking-tiempo li {
+  grid-template-columns: minmax(90px, 180px) 1fr auto;
+}
+
+.ranking-tiempo .rb-valor {
+  min-width: 64px;
+  white-space: nowrap;
+}
+
+/* ---------- Quién no ha entrado ---------- */
+.sin-entrar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sin-entrar li {
+  padding: 6px 12px;
+  font-size: 14px;
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+}
+
+/* ---------- Móvil ---------- */
+@media (max-width: 720px) {
+  .kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .kpi-valor {
+    font-size: 28px;
+  }
+
+  .est-bloque {
+    padding: 16px 14px 14px;
+  }
+
+  .grafica-cuerpo {
+    height: 150px;
+  }
+
+  .ranking-barras li {
+    grid-template-columns: minmax(70px, 120px) 1fr 30px;
+    column-gap: 8px;
+  }
+
+  .ranking-tiempo li {
+    grid-template-columns: minmax(70px, 110px) 1fr auto;
+  }
+
+  .kpis-tiempo {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .kpis-tiempo .kpi:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .kpis-tiempo .kpi-valor {
+    font-size: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barra {
+    transition: none;
+  }
+}
+
+/* En el móvil, la mitad de etiquetas del eje: así caben aunque la letra sea grande */
+@media (max-width: 720px) {
+  .grafica-eje-x .eje-secundaria {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 340px) {
+  .kpis {
+    grid-template-columns: 1fr;
+  }
+}

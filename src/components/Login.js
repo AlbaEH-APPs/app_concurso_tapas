@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { collection, addDoc, serverTimestamp, doc, getDoc } from "firebase/firestore";
 import { db, auth } from "../firebase";
+import { marcarVisitaRegistrada, establecerVisitaActual } from "../visitas";
 import { EDICION_ACTIVA, EDICIONES } from "../ediciones.js";
 import { IconoCorona, IconoAlerta } from "./Iconos";
 import "../styles/Login.css";
@@ -61,6 +62,9 @@ function Login({ onLogin }) {
         edicion: EDICION_ACTIVA,
         uid: auth.currentUser.uid,
       });
+
+      marcarVisitaRegistrada(); // esta sesión ya cuenta como visita
+      establecerVisitaActual(accesoRef.id); // aquí se irá sumando el tiempo
 
       // Crear objeto de usuario (los permisos de admin NO se guardan aquí:
       // los da el código de administrador)

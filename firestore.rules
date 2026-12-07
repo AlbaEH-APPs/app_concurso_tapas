@@ -61,7 +61,14 @@ service cloud.firestore {
         && nuevo().keys().hasOnly(["nombre", "fechaAcceso", "timestamp", "edicion", "uid"])
         && texto(nuevo().nombre, 100)
         && nuevo().uid == request.auth.uid;
-      allow update: if false;
+      // Solo se puede actualizar el tiempo de la visita propia, y solo hacia
+      // arriba (máximo 12 horas)
+      allow update: if miembro()
+        && resource.data.uid == request.auth.uid
+        && nuevo().diff(resource.data).affectedKeys().hasOnly(["duracionSeg"])
+        && nuevo().duracionSeg is int
+        && nuevo().duracionSeg >= resource.data.get("duracionSeg", 0)
+        && nuevo().duracionSeg <= 43200;
     }
 
     // Tapas: cualquiera de la familia inscribe; la foto solo se puede poner

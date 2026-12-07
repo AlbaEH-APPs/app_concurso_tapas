@@ -344,3 +344,15 @@ Para cambiar el código familiar basta con editar `privado/codigos`. Los disposi
 ### Nueva edición
 
 Además de lo indicado en la sección 6, añadir la dirección del nuevo año en `configuracion/evento` > `lugares`.
+
+---
+
+## 11. Estadísticas (admin)
+
+Sección **Estadísticas** del panel de admin (`src/components/Estadisticas.js`). Todo se calcula en el navegador a partir de la colección `accesos`; no hay servicios externos ni coste.
+
+- **Qué cuenta como visita** (`src/visitas.js`): elegir nombre en el login; volver a abrir la app con la sesión iniciada (máximo una vez por sesión del navegador, así recargar no suma); y volver a la pestaña o volver a usarla tras más de 30 minutos sin actividad (constante `PAUSA_MS`). Antes del 7-12-2026 solo se contaba el login.
+- **Muestra**: visitas, personas distintas, participantes que han entrado sobre el total, visitas de hoy, visitas por día (últimos 30), visitas por persona con la última visita, visitas por hora y quién no ha entrado aún.
+- **Tiempo en la app**: cada visita guarda `duracionSeg`, el tiempo activo (pestaña a la vista y algún toque, desplazamiento o tecla en los últimos 5 minutos). Se suma en tramos de 15 s y se guarda en Firestore cada minuto y al salir de la pestaña. El panel muestra la media por visita, el total, la visita más larga, cuántas visitas duran menos de 1 min, 1-5, 5-15, 15-30 o más de 30, y el tiempo por persona. Se mide desde el 7-12-2026.
+- Filtro por edición.
+- **Reglas**: `accesos` permite actualizar solo `duracionSeg`, solo de la visita propia (mismo `uid`), solo hacia arriba y como máximo 12 h. Si se cambian las reglas, hay que volver a publicarlas en la consola.

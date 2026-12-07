@@ -10,7 +10,9 @@ import GestionarParticipantes from "./components/GestionarParticipantes";
 import ConfirmarAsistencia from "./components/ConfirmarAsistencia";
 import Archivo from "./components/Archivo";
 import CodigoFamiliar from "./components/CodigoFamiliar";
+import Estadisticas from "./components/Estadisticas";
 import { obtenerMiembro } from "./acceso";
+import { registrarVisita, seguirVisitas } from "./visitas";
 import { EDICION_ACTIVA, EDICIONES, EDICIONES_ARCHIVADAS } from "./ediciones.js";
 import {
   IconoCorona,
@@ -44,7 +46,12 @@ function App() {
       if (m) {
         try {
           const usuarioGuardado = localStorage.getItem("usuarioTapas");
-          if (usuarioGuardado) setUsuario(JSON.parse(usuarioGuardado));
+          if (usuarioGuardado) {
+            const u = JSON.parse(usuarioGuardado);
+            setUsuario(u);
+            // Cuenta una visita al volver a abrir la app (una por sesión)
+            registrarVisita(u.nombre);
+          }
         } catch {
           localStorage.removeItem("usuarioTapas");
         }
@@ -52,6 +59,13 @@ function App() {
       setCargando(false);
     });
   }, []);
+
+  // Cuenta una visita nueva si vuelve a la app tras 30 minutos sin usarla
+  const nombreUsuario = usuario?.nombre;
+  useEffect(() => {
+    if (!nombreUsuario || !miembro) return undefined;
+    return seguirVisitas(nombreUsuario);
+  }, [nombreUsuario, miembro]);
 
   // Los permisos de admin los da el código de admin (comprobado por las
   // reglas de Firestore), no lo que diga el navegador.
@@ -322,6 +336,13 @@ function App() {
               {/* Tarjetas solo visibles para admin */}
               {esAdmin && (
                 <>
+                  <button className="tarjeta admin" onClick={() => cambiarSeccion("estadisticas")}>
+                    <span className="tarjeta-etiqueta">Admin</span>
+                    <span className="tarjeta-textos">
+                      <span className="tarjeta-titulo">Estadísticas</span>
+                      <span className="tarjeta-texto">Visitas por día, por persona y quién falta por entrar.</span>
+                    </span>
+                  </button>
                   <button className="tarjeta admin" onClick={() => cambiarSeccion("accesos")}>
                     <span className="tarjeta-etiqueta">Admin</span>
                     <span className="tarjeta-textos">
@@ -353,6 +374,7 @@ function App() {
             {seccion === "tapas" && <TapaList esAdmin={esAdmin} />}
             {seccion === "ranking" && <Ranking />}
             {seccion === "archivo" && <Archivo esAdmin={esAdmin} />}
+            {seccion === "estadisticas" && esAdmin && <Estadisticas />}
             {seccion === "accesos" && esAdmin && <RegistroAccesos />}
             {seccion === "participantes" && esAdmin && <GestionarParticipantes />}
           </div>
